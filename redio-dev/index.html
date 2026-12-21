@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>视频资料库</title>
+  <script>
+    // 在样式加载前先确定主题，避免深色模式首帧闪白（FOUC）
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("vlib-theme"); } catch (e) { /* 存储不可用时忽略 */ }
+      var system = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", saved || system);
+    })();
+  </script>
+  <link rel="stylesheet" href="./assets/style.css" />
+</head>
+<body>
+  <!-- ① 顶部标题栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1 class="site-title">视频资料库</h1>
+      <span class="video-count" id="videoCount">共 0 个视频</span>
+      <button type="button" id="themeToggle" class="icon-btn" aria-label="切换深色/浅色模式" title="切换深色/浅色模式">☾</button>
+    </div>
+  </header>
+
+  <!-- ② 工具条：搜索 / 分类筛选 / 排序 -->
+  <section class="toolbar" aria-label="搜索、筛选与排序">
+    <div class="toolbar-inner">
+      <input type="search" id="searchInput" class="search-input" placeholder="搜索标题或文件名…" aria-label="按标题或文件名搜索" />
+      <select id="categorySelect" class="select" aria-label="按分类筛选"></select>
+      <div class="sort-group" role="group" aria-label="排序">
+        <select id="sortSelect" class="select" aria-label="排序字段">
+          <option value="date">按日期</option>
+          <option value="title">按标题</option>
+          <option value="size">按大小</option>
+          <option value="duration">按时长</option>
+        </select>
+        <button type="button" id="sortDirBtn" class="dir-btn" aria-label="当前降序，点击切换为升序">↓ 降序</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="main">
+    <!-- 表格视图（外层圆角卡片，sticky 表头） -->
+    <div class="table-card" id="tableCard">
+      <table class="video-table" id="videoTable">
+        <thead>
+          <tr>
+            <th scope="col" class="col-index">#</th>
+            <th scope="col" class="col-cover">封面</th>
+            <th scope="col" class="col-title" data-key="title">
+              <button type="button" class="th-sort-btn" data-sort="title">视频名称<span class="arrow" aria-hidden="true"></span></button>
+            </th>
+            <th scope="col" class="col-category">分类</th>
+            <th scope="col" class="col-duration" data-key="duration">
+              <button type="button" class="th-sort-btn" data-sort="duration">时长<span class="arrow" aria-hidden="true"></span></button>
+            </th>
+            <th scope="col" class="col-size" data-key="size">
+              <button type="button" class="th-sort-btn" data-sort="size">大小<span class="arrow" aria-hidden="true"></span></button>
+            </th>
+            <th scope="col" class="col-date" data-key="date">
+              <button type="button" class="th-sort-btn" data-sort="date">更新日期<span class="arrow" aria-hidden="true"></span></button>
+            </th>
+            <th scope="col" class="col-actions">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <!-- 表格空状态（无数据 / 搜索无结果） -->
+      <div class="empty-state" id="tableEmpty" hidden>
+        <div class="big" aria-hidden="true"></div>
+        <p id="tableEmptyHint"></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ③ 页内播放弹层：点遮罩 / 关闭按钮 / ESC 均可关闭 -->
+  <div class="modal" id="playerModal" hidden>
+    <div class="modal-mask" aria-hidden="true"></div>
+    <div class="modal-box" id="modalBox" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button type="button" class="modal-close" id="modalClose" aria-label="关闭播放器">✕</button>
+      <div class="player-box">
+        <video id="playerVideo" controls preload="metadata" playsinline></video>
+        <!-- 加载中 spinner -->
+        <div class="player-loading" id="playerLoading"><span class="spinner" aria-hidden="true"></span></div>
+        <!-- 加载失败兜底 -->
+        <div class="player-error" id="playerError" hidden>
+          <p>视频无法加载，请确认文件路径：</p>
+          <code id="errorPath"></code>
+          <a id="errorLink" href="#" target="_blank" rel="noopener">在新标签页打开 ↗</a>
+        </div>
+      </div>
+      <div class="modal-info">
+        <div class="modal-text">
+          <h2 id="modalTitle"></h2>
+          <p class="meta" id="modalMeta"></p>
+        </div>
+        <div class="modal-nav">
+          <button type="button" class="btn btn-ghost" id="prevBtn" aria-label="上一个视频">← 上一个</button>
+          <button type="button" class="btn btn-ghost" id="nextBtn" aria-label="下一个视频">下一个 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 复制成功等轻提示 -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 数据在前，逻辑在后 -->
+  <script src="./assets/videos.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>
